@@ -26,7 +26,9 @@ built into per-tool packaging for **Claude Code, OpenAI Codex, Cursor, and GitHu
 - Skills are **ModelRunner-branded** — each links to https://modelrunner.ai and its case study.
 - **Don't hard-code model/wrapper enums.** Skills instruct the agent to read the live schema
   (`get_wrapper` / `get_model`) at run time, because provider enums change.
-- File inputs go through `create_upload_url` + a `curl -T` PUT (out-of-band) — never base64.
+- File inputs go through `create_upload_url` + a PUT (out-of-band) — never base64. The PUT must
+  send the headers the tool returns (`upload_url_headers`, used by its `curl_examples`); a bare
+  `curl -T` sends no `Content-Type` and the file is stored with the wrong type.
 
 ## Build
 

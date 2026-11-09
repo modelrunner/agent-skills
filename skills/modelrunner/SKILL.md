@@ -63,7 +63,9 @@ File inputs (`format: uri`) take a **URL**, never base64 or a local path.
 
 - Public URL already? Pass it as is.
 - Local file: **`create_upload_url({ fileName })`**, then stream the bytes yourself with the returned
-  command, e.g. `curl -X PUT -T ./photo.png -H "Content-Type: image/png" "<upload_url>"`. If that PUT
+  command (`curl_examples.direct`), e.g. `curl -X PUT -T ./photo.png -H "Content-Type: image/png" "<upload_url>"`.
+  Send exactly the headers in `upload_url_headers`: the `Content-Type` comes from the file name you
+  passed, so a `.jpg` needs `image/jpeg`, not the `image/png` shown here. If that PUT
   is rejected with a 403 `host_not_allowed` (an egress allowlist), repeat it against
   `relay_upload_url`. Pass the returned `file_url` as the input.
 - `upload_file` re-hosts a remote URL server-side at no extra cost. Its base64 mode carries the

@@ -56,7 +56,8 @@ batch** — the hero must exist first.
 ### Phase 0 — Upload each capture (parallel)
 For every screenshot:
 1. `create_upload_url({ fileName: "<meaningful-name>.png" })` → `{ upload_url, relay_upload_url, file_url }`.
-2. `curl -X PUT -T <path> -H "Content-Type: image/png" "<upload_url>"` (on a 403
+2. `curl -X PUT -T <path> -H "Content-Type: image/png" "<upload_url>"`, the headers being exactly
+   the returned `upload_url_headers` (a `.png` name gives `image/png`) (on a 403
    `host_not_allowed`, retry the PUT against `relay_upload_url`).
 3. Keep the returned `file_url`.
 
