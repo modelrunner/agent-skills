@@ -27,6 +27,17 @@ assemble the cut with `modelrunner/video-compose`, and verify the finished MP4 w
    `relay_upload_url` on 403 `host_not_allowed`). Never send local files as base64 when a shell is
    available.
 
+## Step 0 — Preflight check (before any spend)
+
+Before generating any stills, clips, or audio, call `get_model` on all three assembly utility rows:
+
+- `modelrunner/video-compose`
+- `modelrunner/video-frames`
+- `modelrunner/media-measure`
+
+If any of them returns not found, tell the user that video assembly is not yet enabled on the
+catalog and stop before spending credits on upstream generations.
+
 ## Step 1 — Gather the brief
 
 Ask once for anything missing; fill sensible defaults for taste choices and state them clearly:
@@ -53,11 +64,11 @@ Never guess an `owner/alias` slug, allowed clip duration, enum, or price from me
    4/6/8 s, 5/10 s, or an integer range) and its supported aspect ratios.
 3. Call `estimate_run_cost` for each planned generation using the **rendered duration**
    (`render_dur`), not the trimmed cut length (`dur`).
-4. For the four assembly and check rows, read their live schemas with `get_model` /
-   `get_model_raw_schema` when you need exact constraints:
-   - `modelrunner/video-compose` ($0.005 for 480p/720p, $0.01 for 1080p)
-   - `modelrunner/video-frames` ($0.001 per run)
-   - `modelrunner/media-measure` ($0.001 per run)
+4. Read the live schemas and current prices of the four assembly and check rows with `get_model` /
+   `get_model_raw_schema` (and `estimate_run_cost` for exact run prices):
+   - `modelrunner/video-compose` (timeline assembly; read per-resolution rates live)
+   - `modelrunner/video-frames` (frame extraction / contact sheets; flat per run)
+   - `modelrunner/media-measure` (duration, motion, brightness, loudness, silences; flat per run)
    - `elevenlabs/scribe-v3/timestamps` (word-timed speech-to-text)
 
 ## Step 3 — Write the shot list and get approval before spending
@@ -143,8 +154,8 @@ draft/final assembly + checks). **Stop and wait for explicit approval** before c
 Build the JSON timeline per `references/timeline-contract.md`. Key rules to get right on the first
 try:
 
-- **Draft at `480p` ($0.005) first**, inspect it in Step 8, fix any timing/layout issues, then
-  render the final cut at `720p` ($0.005) or `1080p` ($0.01).
+- **Draft at `480p` first**, inspect it in Step 8, fix any timing/layout issues, then
+  render the final cut at `720p` or `1080p` (read live rates via `get_model`).
 - **Two clocks:** `trim` and `words` are in seconds of the **source file**; `at`, `duration`,
   fades, and `captions.cues` are in seconds of the **finished video**.
 - **Duration arithmetic:** a `crossfade` shortens total video length by its duration; `dip_black`
