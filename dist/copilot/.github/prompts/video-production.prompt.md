@@ -68,7 +68,8 @@ Never guess an `owner/alias` slug, allowed clip duration, enum, or price from me
    `get_model_raw_schema` (and `estimate_run_cost` for exact run prices):
    - `modelrunner/video-compose` (timeline assembly; read per-resolution rates live)
    - `modelrunner/video-frames` (frame extraction / contact sheets; flat per run)
-   - `modelrunner/media-measure` (duration, motion, brightness, loudness, silences; flat per run)
+   - `modelrunner/media-measure` (duration, motion, brightness, how bright and how busy the caption
+     area is, loudness, silences, tempo and beats; flat per run)
    - `elevenlabs/scribe-v3/timestamps` (word-timed speech-to-text)
 5. Input names differ from model to model, and a name that a model does not know can be ignored
    without an error. Take them from the live schema. These are the ones that get mixed up:
@@ -85,6 +86,10 @@ Never guess an `owner/alias` slug, allowed clip duration, enum, or price from me
    - `minimax/h3-lite/image-to-video`: `image_url` (optional `end_image_url`)
    - `bytedance/omnihuman/v2` (a person in a photo speaks a sound file): `image_url` and `audio_url`
    - `elevenlabs/sound-effects`: `text` (optional `duration_seconds`)
+6. For more depth on one subject, call `video_production_guide` with a `topic`: `model-prompt-craft`,
+   `ad-and-ugc-formats`, `taste-and-typography`, `audio-beat-and-mix`, `core-production`, or
+   `nle-and-pro-finishing`. It is free. If the connected server does not accept `topic`, call it
+   without one and read the part you need.
 
 ## Step 3 — Write the shot list and get approval before spending
 
@@ -127,6 +132,10 @@ draft/final assembly + checks). **Stop and wait for explicit approval** before c
      - `video.motion` — `0` is static, `~1` is slow movement, `5+` is lively (flag near-zero
        windows as potentially frozen)
      - `video.brightness` — catch black frames or sudden exposure/mood resets across shots
+     - `video.caption_zone_brightness` and `video.caption_zone_clutter` — where text will sit in the
+       lower part of the frame. White text is hard to read when brightness is above 68 or clutter is
+       above 18: give the captions a dark plate (`box: "#00000099"`) or an outline (`stroke` with
+       `shadow: true`)
    - Report per-clip results and spend so far. Pause for user approval or single-shot reshoots
      before moving to audio (unless waived in Step 1).
 
@@ -159,7 +168,13 @@ draft/final assembly + checks). **Stop and wait for explicit approval** before c
 
 1. Generate an instrumental track (or use a supplied URL) and measure it with
    `modelrunner/media-measure` to read its true `audio.duration` and `audio.loudness_lufs`.
-2. Fit it in `audio.music.segments`:
+2. When the measurement lists beats (`audio.downbeats`, `audio.beats`; both are empty for music
+   without a clear rhythm), move a cut or the end card up to 0.2 s so that it lands on a downbeat, as
+   long as every voice line still fits its shot.
+3. When there is a voiceover, compare the music's average `audio.vocal_band_db` with its average
+   `audio.levels_db`. A difference of 3 dB or less means the music sits where speech sits: lower its
+   `gain_db` to `-14` or `-15` and set `duck.depth_db` to `8`.
+4. Fit it in `audio.music.segments`:
    - Longer than the cut: trim cleanly, or join an opening segment and the ending segment with
      `crossfade` so the music resolves on the end card.
    - Shorter than the cut: set `"loop": true` and add `"fade_out": 1.0`.
@@ -208,6 +223,26 @@ Run both checks on the composed MP4 before delivering:
      to by ear (a human should verify pronunciation, voice naturalness, music feel, mix balance,
      and beat feel before publishing), and that still frames sample moments rather than every
      single frame.
+
+## Step 9 — Optional: finish in a video editor
+
+Offer this when the user wants to regrade, remix, or re-edit the result.
+
+- **Separate sound files:** set `"output": { "stems": true }` in the `video-compose` timeline. The
+  voice, the music, and the remaining sound come back as three files, each as long as the video.
+- **Source files:** every clip, voice line, and music file is its own request. Hand over their URLs
+  together with the timeline JSON, which records every trim, position, and level.
+- **Project file:** ModelRunner can turn a timeline into Final Cut Pro XML (`.fcpxml`) or
+  OpenTimelineIO (`.otio`), but only for a finished **job**, such as one started with `run_recipe`,
+  that contains a `video-compose` step. A `video-compose` run started with `run_model` has a request
+  ID and no job, so it cannot be exported this way.
+  - `GET https://modelrunner.run/jobs/<job_id>/export?format=fcpxml` (or `format=otio`), with the
+    user's API key, answers with JSON. Write its `content` field to a file named after `filename`;
+    the response itself is not the project file.
+  - The project points to the media by URL. Download the files and relink them in the editor.
+  - Animated graphics, captions, and titles arrive as plain editable titles or as markers, so their
+    animation and exact styling have to be rebuilt.
+  - DaVinci Resolve and Final Cut Pro read `.fcpxml`. Adobe Premiere Pro needs a converter for it.
 
 
 ---
