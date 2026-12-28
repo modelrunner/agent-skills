@@ -70,6 +70,21 @@ Never guess an `owner/alias` slug, allowed clip duration, enum, or price from me
    - `modelrunner/video-frames` (frame extraction / contact sheets; flat per run)
    - `modelrunner/media-measure` (duration, motion, brightness, loudness, silences; flat per run)
    - `elevenlabs/scribe-v3/timestamps` (word-timed speech-to-text)
+5. Input names differ from model to model, and a name that a model does not know can be ignored
+   without an error. Take them from the live schema. These are the ones that get mixed up:
+   - `kuaishou/kling-video/v3/image-to-video`: `start_image_url` (optional `end_image_url`). `duration`
+     is a **string**. Set `generate_audio: false` when the voice and music come from elsewhere.
+   - `kuaishou/kling-video/v4/image-to-video`: `start_image_url` (optional `end_image_url`, `middle_image_urls`)
+   - `google/veo-3.1/image-to-video`: `image_url`. `first-last-frame-to-video`: `image_url` and
+     `last_frame_url`. Always set `aspect_ratio`: it is 16:9 by default, whatever the picture is.
+   - `bytedance/seedance-v2.5/image-to-video`: `image`. `first-last-frame`: `image` and `end_image`.
+     Set `generate_audio: false` as above, and always a positive `duration`: with the default `-1`
+     the model chooses the length, and with it the price.
+   - `wan-video/wan/v3.0/image-to-video`: `start_image_url` (optional `end_image_url`), and
+     `audio: false` when the voice and music come from elsewhere
+   - `minimax/h3-lite/image-to-video`: `image_url` (optional `end_image_url`)
+   - `bytedance/omnihuman/v2` (a person in a photo speaks a sound file): `image_url` and `audio_url`
+   - `elevenlabs/sound-effects`: `text` (optional `duration_seconds`)
 
 ## Step 3 — Write the shot list and get approval before spending
 
